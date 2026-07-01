@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Register</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <h2>Register</h2>
+    <form id="registerForm">
+      <input type="text" id="username" placeholder="Username" required>
+      <input type="email" id="email" placeholder="Email" required>
+      <input type="password" id="password" placeholder="Password" required>
+      <select id="role">
+        <option value="user">User</option>
+        <option value="admin">Admin</option>
+      </select>
+      <button type="submit">Register</button>
+    </form>
+    <p class="msg" id="msg"></p>
+    <p style="text-align:center">Already have an account? <a href="login.html">Login</a></p>
+  </div>
+
+  <script src="config.js"></script>
+  <script>
+    const form = document.getElementById("registerForm");
+    const msg = document.getElementById("msg");
+
+    form.addEventListener("submit", async function (e) {
+      e.preventDefault();
+
+      const username = document.getElementById("username").value;
+      const email = document.getElementById("email").value;
+      const password = document.getElementById("password").value;
+      const role = document.getElementById("role").value;
+
+      try {
+        const res = await fetch(API_BASE_URL + "/auth/register/", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username, email, password, role }),
+        });
+
+        const data = await res.json();
+
+        if (res.ok) {
+          msg.className = "msg success";
+          msg.innerText = "Registered successfully! Redirecting to login...";
+          setTimeout(() => {
+            window.location.href = "login.html";
+          }, 1500);
+        } else {
+          msg.className = "msg error";
+          msg.innerText = JSON.stringify(data);
+        }
+      } catch (err) {
+        msg.className = "msg error";
+        msg.innerText = "Something went wrong. Is the backend running?";
+      }
+    });
+  </script>
+</body>
+</html>

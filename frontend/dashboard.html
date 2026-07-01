@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <div class="top-bar">
+      <h2>Dashboard</h2>
+      <button style="width:auto; padding:6px 12px;" onclick="logout()">Logout</button>
+    </div>
+    <p>Welcome, <b id="userName"></b> (<span id="userRole"></span>)</p>
+
+    <h3>Add New Task</h3>
+    <form id="taskForm">
+      <input type="text" id="title" placeholder="Task title" required>
+      <textarea id="description" placeholder="Task description"></textarea>
+      <button type="submit">Add Task</button>
+    </form>
+    <p class="msg" id="msg"></p>
+
+    <h3>Your Tasks</h3>
+    <div id="taskList">Loading tasks...</div>
+  </div>
+
+  <script src="config.js"></script>
+  <script>
+    const token = localStorage.getItem("access_token");
+
+    if (!token) {
+      window.location.href = "login.html";
+    }
+
+    document.getElementById("userName").innerText = localStorage.getItem("username");
+    document.getElementById("userRole").innerText = localStorage.getItem("role");
+
+    function logout() {
+      localStorage.clear();
+      window.location.href = "login.html";
+    }
+
+    async function loadTasks() {
+      const listDiv = document.getElementById("taskList");
+      try {
+        const res = await fetch(API_BASE_URL + "/tasks/", {
+          headers: { Authorization: "Bearer " + token },
+        });
+
+        if (res.status === 401) {
+          logout();
+          return;
+        }
+
+        const tasks = await res.json();
+
+        if (tasks.length === 0) {
+          listDiv.innerHTML = "<p>No tasks yet.</p>";
+          return;
+        }
+
+        listDiv.innerHTML = "";
+        tasks.forEach((task) => {
+          const box = document.createElement("div");
+          box.className = "task-box";
+          box.innerHTML = `
+            <b>${task.title}</b> (${task.status})<br>
+            <p>${task.description}</p>
+            <small>Owner: ${task.owner}</small><br>
+            <button style="width:auto; padding:5px 10px; background-color:#e74c3c;" onclick="deleteTask(${task.id})">Delete</button>
+            <button style="width:auto; padding:5px 10px; background-color:#27ae60;" onclick="markCompleted(${task.id})">Mark Completed</button>
+          `;
+          listDiv.appendChild(box);
+        });
+      } catch (err) {
+        listDiv.innerHTML = "<p>Could not load tasks. Is the backend running?</p>";
+      }
+    }
+
+    document.getElementById("taskForm").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const title = document.getElementById("title").value;
+      const description = document.getElementById("description").value;
+      const msg = document.getElementById("msg");
+
+      const res = await fetch(API_BASE_URL + "/tasks/", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + token,
+        },
+        body: JSON.stringify({ title, description }),
+      });
+
+      if (res.ok) {
+        msg.className = "msg success";
+        msg.innerText = "Task added!";
+        document.getElementById("taskForm").reset();
+        loadTasks();
+      } else {
+        msg.className = "msg error";
+        msg.innerText = "Could not add task";
+      }
+    });
+
+    async function deleteTask(id) {
+      await fetch(API_BASE_URL + "/tasks/" + id + "/", {
+        method: "DELETE",
+        headers: { Authorization: "Bearer " + token },
+      });
+      loadTasks();
+    }
+
+    async function markCompleted(id) {
+      await fetch(API_BASE_URL + "/tasks/" + id + "/", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + token,
+        },
+        body: JSON.stringify({ status: "completed" }),
+      });
+      loadTasks();
+    }
+
+    loadTasks();
+  </script>
+</body>
+</html>
